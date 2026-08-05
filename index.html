@@ -1,0 +1,863 @@
+<title>Pipeline Hub</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root {
+    --bg: #0c0d10;
+    --surface: #14161b;
+    --raise: #1b1e25;
+    --line: #262a33;
+    --line-soft: #1e222a;
+    --text: #e9e7e2;
+    --dim: #9aa0ab;
+    --faint: #636a77;
+    --accent: #e5a44c;
+    --accent-soft: rgba(229,164,76,.12);
+    --accent-ink: #1a1408;
+    --danger: #d86a5c;
+    --ok: #7fc46a;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  ::selection { background: rgba(229,164,76,.3); }
+
+  /* ---------- shell ---------- */
+  header.app {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(12,13,16,.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .app-inner {
+    max-width: 860px; margin: 0 auto; padding: 0 16px;
+    display: flex; align-items: center; gap: 16px; height: 54px;
+  }
+  .wordmark {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .22em;
+    color: var(--text); text-transform: uppercase; white-space: nowrap;
+  }
+  .wordmark b { color: var(--accent); font-weight: 700; }
+  nav.tabs { display: flex; gap: 2px; margin-left: auto; }
+  nav.tabs a {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--dim); text-decoration: none; padding: 6px 10px; border-radius: 6px;
+  }
+  nav.tabs a.on { color: var(--accent); background: var(--accent-soft); }
+  nav.tabs a:hover { color: var(--text); }
+
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 80px; }
+
+  /* ---------- type ---------- */
+  h1 { font-size: 22px; font-weight: 650; letter-spacing: -.01em; margin: 0 0 4px; text-wrap: balance; }
+  h2 {
+    font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .18em;
+    text-transform: uppercase; color: var(--faint); margin: 28px 0 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  h2::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
+  .sub { color: var(--dim); font-size: 13.5px; margin: 0 0 18px; }
+  .mono { font-family: var(--mono); }
+
+  /* ---------- controls ---------- */
+  button, .btn {
+    font: inherit; cursor: pointer; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--raise); color: var(--text); padding: 8px 14px; font-size: 13.5px;
+    display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
+  }
+  button:hover, .btn:hover { border-color: var(--faint); }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 1px;
+  }
+  .btn-accent { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .btn-accent:hover { border-color: var(--accent); filter: brightness(1.07); }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--dim); }
+  .btn-ghost:hover { color: var(--text); border-color: transparent; }
+  .btn-danger { color: var(--danger); border-color: rgba(216,106,92,.35); background: transparent; }
+  .btn-sm { padding: 5px 10px; font-size: 12.5px; border-radius: 7px; }
+
+  input[type=text], input[type=date], input[type=url], input[type=search], textarea, select {
+    font: inherit; width: 100%; background: var(--surface); color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: 14px;
+  }
+  input::placeholder, textarea::placeholder { color: var(--faint); }
+  textarea { resize: vertical; min-height: 90px; line-height: 1.55; }
+  textarea.sheet { min-height: 220px; font-size: 13.5px; }
+  label.field {
+    display: block; margin-bottom: 14px;
+  }
+  label.field > span {
+    display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--faint); margin-bottom: 6px;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 520px) { .row2 { grid-template-columns: 1fr; gap: 0; } }
+
+  /* ---------- chips / pills ---------- */
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .05em;
+    padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line);
+    color: var(--dim); background: transparent; white-space: nowrap;
+  }
+  button.chip { cursor: pointer; }
+  button.chip:hover { color: var(--text); }
+  .chip.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .chiprow { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+  .chiprow.scroll { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+  .chiprow.scroll::-webkit-scrollbar { display: none; }
+
+  .stagepill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim);
+  }
+  .stagepill i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* ---------- cards ---------- */
+  .card {
+    background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 10px; display: block; color: inherit; text-decoration: none;
+  }
+  a.card:hover { border-color: var(--line); background: var(--raise); }
+  .card h3 { margin: 0; font-size: 15.5px; font-weight: 600; }
+  .card .line { color: var(--dim); font-size: 13px; margin: 3px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .meta {
+    display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap;
+    font-family: var(--mono); font-size: 11px; color: var(--faint); letter-spacing: .04em;
+  }
+  .card .toprow { display: flex; align-items: flex-start; gap: 10px; justify-content: space-between; }
+  .dots { display: inline-flex; gap: 4px; align-items: center; }
+  .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--line); }
+  .dots i.f { background: var(--accent); }
+
+  .empty {
+    border: 1px dashed var(--line); border-radius: var(--radius); padding: 28px 20px;
+    text-align: center; color: var(--dim); font-size: 13.5px;
+  }
+  .empty .mono { color: var(--faint); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; display: block; margin-bottom: 8px; }
+
+  /* ---------- stage stepper ---------- */
+  .stepper { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: none; }
+  .stepper::-webkit-scrollbar { display: none; }
+  .step {
+    flex: 1 0 auto; min-width: 92px; cursor: pointer; border: 1px solid var(--line-soft);
+    background: var(--surface); border-radius: 8px; padding: 8px 10px; text-align: left;
+  }
+  .step .n { font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; color: var(--faint); display: block; }
+  .step .l { font-size: 12.5px; color: var(--dim); font-weight: 550; }
+  .step.done { border-color: var(--line); }
+  .step.done .l { color: var(--text); }
+  .step.now { border-color: var(--accent); background: var(--accent-soft); }
+  .step.now .l { color: var(--accent); font-weight: 650; }
+  .step.now .n { color: var(--accent); opacity: .7; }
+
+  /* ---------- toolbar ---------- */
+  .toolbar { display: flex; gap: 10px; align-items: center; margin: 14px 0; }
+  .toolbar input[type=search] { flex: 1; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button {
+    border: 0; border-radius: 0; background: transparent; color: var(--dim);
+    font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 8px 13px;
+  }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); }
+
+  /* ---------- modal ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 90; background: rgba(5,6,8,.72);
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  @media (min-width: 600px) { .overlay { align-items: center; } }
+  .modal {
+    background: var(--surface); border: 1px solid var(--line); width: 100%; max-width: 560px;
+    max-height: 82vh; display: flex; flex-direction: column;
+    border-radius: 14px 14px 0 0; padding: 16px;
+  }
+  @media (min-width: 600px) { .modal { border-radius: 14px; } }
+  .modal .mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .modal .mhead h3 { margin: 0; font-size: 15px; }
+  .modal .mbody { overflow-y: auto; flex: 1; }
+  .pick {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 4px; border-bottom: 1px solid var(--line-soft); cursor: pointer;
+  }
+  .pick:hover { background: var(--raise); }
+  .pick .pn { font-size: 14px; }
+  .pick .pt { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+
+  /* ---------- toast ---------- */
+  #toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(8px);
+    background: var(--raise); border: 1px solid var(--line); color: var(--text);
+    padding: 9px 16px; border-radius: 99px; font-size: 13px; z-index: 99;
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+
+  .back { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--dim); text-decoration: none; display: inline-block; margin-bottom: 12px; }
+  .back:hover { color: var(--accent); }
+
+  .locked {
+    border: 1px dashed var(--line); border-radius: var(--radius); padding: 16px;
+    color: var(--faint); font-size: 13px;
+  }
+  .locked .mono { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); opacity: .8; }
+
+  .assetchip {
+    display: inline-flex; align-items: center; gap: 8px; background: var(--raise);
+    border: 1px solid var(--line-soft); border-radius: 8px; padding: 7px 10px; font-size: 13px;
+    color: inherit; text-decoration: none;
+  }
+  .assetchip:hover { border-color: var(--line); }
+  .assetchip .x { color: var(--faint); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; background: none; border: 0; }
+  .assetchip .x:hover { color: var(--danger); }
+  .assetchip .tagname { font-family: var(--mono); font-size: 10.5px; color: var(--accent); opacity: .85; }
+
+  .kv { font-family: var(--mono); font-size: 12px; color: var(--dim); }
+  .hint { font-size: 12.5px; color: var(--faint); margin-top: 6px; line-height: 1.5; }
+  .spacer { height: 8px; }
+  .rowline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+</style>
+
+<header class="app">
+  <div class="app-inner">
+    <span class="wordmark">Pipeline<b>·</b>Hub</span>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</header>
+<main id="view"></main>
+<div id="toast" role="status"></div>
+<div id="modalRoot"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Data layer — schema kept flat/normalized so it can graduate
+   to Supabase tables (projects, assets, project_assets, scenes,
+   templates, outputs) with minimal reshaping.
+   ============================================================ */
+const DB_KEY = "vph.db.v1";
+
+const STAGES = [
+  { key: "ideation",   label: "Ideation",   color: "#8e86d8" },
+  { key: "characters", label: "Characters", color: "#5ea8dd" },
+  { key: "locations",  label: "Locations",  color: "#4fbfa8" },
+  { key: "scenes",     label: "Scenes",     color: "#e5a44c" },
+  { key: "generated",  label: "Generated",  color: "#7fc46a" },
+  { key: "published",  label: "Published",  color: "#d8d5ce" },
+];
+const stageIdx = k => STAGES.findIndex(s => s.key === k);
+const stageOf = k => STAGES[stageIdx(k)] || STAGES[0];
+
+const MODELS = [
+  { key: "seedance", label: "Seedance 2.0" },
+  { key: "kling",    label: "Kling 3.0" },
+  { key: "nano",     label: "Nano Banana 2" },
+];
+const modelLabel = k => (MODELS.find(m => m.key === k) || MODELS[0]).label;
+
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Math.random().toString(36).slice(2) + Date.now());
+const now = () => new Date().toISOString();
+
+function freshDB() {
+  return {
+    schema: 1,
+    projects: [],
+    assets: [
+      {
+        id: uid(), kind: "character", name: "Roman d",
+        refTag: "roman_d",
+        tags: ["avatar", "soul"],
+        sheet: "Trained Soul avatar of Roman.\n\nReplace this starter note with the full character sheet you use when writing prompts: age, build, face, hair, wardrobe defaults, voice, and the details that must stay locked across generations.",
+        refImageUrl: "",
+        versions: [],
+        createdAt: now(), updatedAt: now(),
+      },
+    ],
+    templates: [],
+  };
+}
+
+let db;
+function load() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    db = raw ? JSON.parse(raw) : freshDB();
+    if (!db || db.schema !== 1) db = freshDB();
+  } catch (e) { db = freshDB(); }
+}
+function save() {
+  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+  catch (e) { toast("Could not save — storage full?"); }
+}
+
+function newProject() {
+  return {
+    id: uid(), title: "", logline: "", tags: [],
+    stage: "ideation", targetModel: "seedance",
+    characterIds: [], locationIds: [],
+    ideation: "",
+    scenes: [],    // phase 2: scene prompt builder
+    outputs: [],   // phase 3: generation tracking
+    publish: { platform: "", postDate: "", link: "" },
+    createdAt: now(), updatedAt: now(),
+  };
+}
+function newAsset(kind) {
+  return {
+    id: uid(), kind, name: "", refTag: "", tags: [], sheet: "",
+    refImageUrl: "", versions: [], createdAt: now(), updatedAt: now(),
+  };
+}
+
+const proj = id => db.projects.find(p => p.id === id);
+const asset = id => db.assets.find(a => a.id === id);
+function touch(o) { o.updatedAt = now(); save(); }
+function projectsUsing(assetId) {
+  return db.projects.filter(p => p.characterIds.includes(assetId) || p.locationIds.includes(assetId));
+}
+
+/* ============================================================
+   Tiny helpers
+   ============================================================ */
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+function parseTags(s) {
+  return String(s || "").split(",").map(t => t.trim().toLowerCase()).filter(Boolean)
+    .filter((t, i, a) => a.indexOf(t) === i);
+}
+function relTime(iso) {
+  const d = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (d < 90) return "just now";
+  if (d < 3600) return Math.round(d / 60) + "m ago";
+  if (d < 86400) return Math.round(d / 3600) + "h ago";
+  if (d < 86400 * 14) return Math.round(d / 86400) + "d ago";
+  return new Date(iso).toLocaleDateString();
+}
+let toastT;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 1900);
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast("Copied"); }
+  catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast("Copied"); } catch (e2) { toast("Copy failed — select manually"); }
+    ta.remove();
+  }
+}
+
+/* ============================================================
+   Router
+   ============================================================ */
+const V = document.getElementById("view");
+const routes = {
+  "": renderPipeline, "pipeline": renderPipeline,
+  "assets": renderAssets, "data": renderData,
+};
+let pipelineFilter = "all";
+let assetKindFilter = "character";
+let assetSearch = "";
+let assetTagFilter = null;
+
+function route() {
+  const h = location.hash.replace(/^#\/?/, "");
+  const [head, id] = h.split("/");
+  closeModal();
+  if (head === "project" && id) return renderProject(id);
+  if (head === "asset" && id) return renderAsset(id);
+  (routes[head] || renderPipeline)();
+  renderTabs(head || "pipeline");
+}
+function renderTabs(active) {
+  document.getElementById("tabs").innerHTML = [
+    ["pipeline", "Pipeline"], ["assets", "Assets"], ["data", "Data"],
+  ].map(([k, l]) => `<a href="#/${k}" class="${active === k ? "on" : ""}">${l}</a>`).join("");
+}
+window.addEventListener("hashchange", route);
+
+/* ============================================================
+   Pipeline view
+   ============================================================ */
+function renderPipeline() {
+  renderTabs("pipeline");
+  const counts = Object.fromEntries(STAGES.map(s => [s.key, 0]));
+  db.projects.forEach(p => { counts[p.stage] = (counts[p.stage] || 0) + 1; });
+
+  const list = db.projects
+    .filter(p => pipelineFilter === "all" || p.stage === pipelineFilter)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+  V.innerHTML = `
+    <div class="toprow" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div>
+        <h1>Pipeline</h1>
+        <p class="sub">${db.projects.length} project${db.projects.length === 1 ? "" : "s"} in the hub</p>
+      </div>
+      <button class="btn-accent" data-act="new-project">+ New project</button>
+    </div>
+    <div class="chiprow scroll" style="margin:2px 0 16px">
+      <button class="chip ${pipelineFilter === "all" ? "on" : ""}" data-act="pf" data-v="all">All ${db.projects.length}</button>
+      ${STAGES.map(s => `
+        <button class="chip ${pipelineFilter === s.key ? "on" : ""}" data-act="pf" data-v="${s.key}"
+          ${pipelineFilter === s.key ? "" : `style="color:${counts[s.key] ? "" : "var(--faint)"}"`}>
+          <i style="width:6px;height:6px;border-radius:50%;background:${s.color};display:inline-block"></i>
+          ${s.label} ${counts[s.key]}
+        </button>`).join("")}
+    </div>
+    ${list.length ? list.map(projectCard).join("") : `
+      <div class="empty">
+        <span class="mono">${pipelineFilter === "all" ? "Nothing in the pipeline" : "No projects at this stage"}</span>
+        ${pipelineFilter === "all"
+          ? `Every video is a project. Start one, and it moves through<br>Ideation → Characters → Locations → Scenes → Generated → Published.`
+          : `Projects will appear here when they reach ${esc(stageOf(pipelineFilter).label)}.`}
+      </div>`}
+  `;
+}
+function projectCard(p) {
+  const s = stageOf(p.stage), si = stageIdx(p.stage);
+  return `
+  <a class="card" href="#/project/${p.id}">
+    <div class="toprow">
+      <div style="min-width:0">
+        <h3>${esc(p.title) || "<span style='color:var(--faint)'>Untitled project</span>"}</h3>
+        ${p.logline ? `<p class="line">${esc(p.logline)}</p>` : ""}
+      </div>
+      <span class="stagepill" style="color:${s.color}"><i></i>${s.label}</span>
+    </div>
+    <div class="meta">
+      <span class="dots">${STAGES.map((_, i) => `<i class="${i <= si ? "f" : ""}"></i>`).join("")}</span>
+      <span>${p.characterIds.length} char · ${p.locationIds.length} loc</span>
+      <span>${esc(modelLabel(p.targetModel))}</span>
+      ${p.tags.length ? `<span>${p.tags.map(esc).join(" · ")}</span>` : ""}
+      <span style="margin-left:auto">${relTime(p.updatedAt)}</span>
+    </div>
+  </a>`;
+}
+
+/* ============================================================
+   Project detail
+   ============================================================ */
+function renderProject(id) {
+  const p = proj(id);
+  if (!p) { location.hash = "#/pipeline"; return; }
+  renderTabs("pipeline");
+  const si = stageIdx(p.stage);
+  const latePipeline = si >= stageIdx("generated");
+
+  V.innerHTML = `
+    <a class="back" href="#/pipeline">‹ Pipeline</a>
+    <label class="field"><span>Title</span>
+      <input type="text" id="p-title" value="${esc(p.title)}" placeholder="Working title">
+    </label>
+    <label class="field"><span>Logline</span>
+      <input type="text" id="p-logline" value="${esc(p.logline)}" placeholder="One line — what is this video?">
+    </label>
+    <div class="row2">
+      <label class="field"><span>Tags <span style="text-transform:none;letter-spacing:0">(comma-separated)</span></span>
+        <input type="text" id="p-tags" value="${esc(p.tags.join(", "))}" placeholder="real-estate, reel, cinematic…">
+      </label>
+      <label class="field"><span>Target model</span>
+        <select id="p-model">
+          ${MODELS.map(m => `<option value="${m.key}" ${p.targetModel === m.key ? "selected" : ""}>${m.label}</option>`).join("")}
+        </select>
+      </label>
+    </div>
+
+    <h2>Stage</h2>
+    <div class="stepper">
+      ${STAGES.map((s, i) => `
+        <button class="step ${i < si ? "done" : ""} ${i === si ? "now" : ""}" data-act="set-stage" data-v="${s.key}">
+          <span class="n">0${i + 1}</span><span class="l">${s.label}</span>
+        </button>`).join("")}
+    </div>
+    ${si < STAGES.length - 1
+      ? `<button class="btn-accent btn-sm" data-act="advance">Advance to ${STAGES[si + 1].label} →</button>`
+      : `<span class="kv" style="color:var(--ok)">● Published — end of pipeline</span>`}
+
+    <h2>Ideation</h2>
+    <textarea id="p-ideation" placeholder="Concept, hook, beats, references — the brainstorm lives here.">${esc(p.ideation)}</textarea>
+
+    <h2>Characters</h2>
+    <div class="rowline" id="p-chars">
+      ${p.characterIds.map(aid => attachedChip(aid, "character")).join("")}
+      <button class="btn btn-sm" data-act="attach" data-kind="character">+ Attach character</button>
+    </div>
+
+    <h2>Locations</h2>
+    <div class="rowline" id="p-locs">
+      ${p.locationIds.map(aid => attachedChip(aid, "location")).join("")}
+      <button class="btn btn-sm" data-act="attach" data-kind="location">+ Attach location</button>
+    </div>
+
+    <h2>Scenes</h2>
+    <div class="locked">
+      <span class="mono">Phase 2</span><br>
+      The model-aware scene prompt builder lands here — characters + location + action + camera,
+      assembled into a ${esc(modelLabel(p.targetModel))}-formatted generation prompt.
+    </div>
+
+    <h2>Publishing</h2>
+    ${latePipeline ? "" : `<p class="hint" style="margin-bottom:10px">Fills in once the project reaches Generated / Published.</p>`}
+    <div class="row2">
+      <label class="field"><span>Platform</span>
+        <input type="text" id="p-platform" value="${esc(p.publish.platform)}" placeholder="TikTok, Reels, Shorts…">
+      </label>
+      <label class="field"><span>Post date</span>
+        <input type="date" id="p-postdate" value="${esc(p.publish.postDate)}">
+      </label>
+    </div>
+    <label class="field"><span>Post link</span>
+      <input type="url" id="p-postlink" value="${esc(p.publish.link)}" placeholder="https://…">
+    </label>
+
+    <div class="spacer"></div>
+    <div class="rowline" style="justify-content:space-between">
+      <span class="kv">created ${relTime(p.createdAt)} · updated ${relTime(p.updatedAt)}</span>
+      <button class="btn-danger btn-sm" data-act="del-project">Delete project</button>
+    </div>
+  `;
+
+  bind("p-title", v => { p.title = v; touch(p); });
+  bind("p-logline", v => { p.logline = v; touch(p); });
+  bind("p-tags", v => { p.tags = parseTags(v); touch(p); });
+  bind("p-ideation", v => { p.ideation = v; touch(p); });
+  bind("p-platform", v => { p.publish.platform = v; touch(p); });
+  bind("p-postdate", v => { p.publish.postDate = v; touch(p); });
+  bind("p-postlink", v => { p.publish.link = v; touch(p); });
+  document.getElementById("p-model").addEventListener("change", e => { p.targetModel = e.target.value; touch(p); renderProject(id); });
+
+  V.dataset.projectId = id;
+}
+function attachedChip(assetId, kind) {
+  const a = asset(assetId);
+  if (!a) return "";
+  return `
+    <span class="assetchip">
+      <a href="#/asset/${a.id}" style="color:inherit;text-decoration:none">${esc(a.name) || "Unnamed"}</a>
+      ${a.refTag ? `<span class="tagname">@${esc(a.refTag)}</span>` : ""}
+      <button class="x" data-act="detach" data-kind="${kind}" data-id="${a.id}" title="Detach">×</button>
+    </span>`;
+}
+function bind(id, fn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let t;
+  el.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => fn(el.value), 350); });
+  el.addEventListener("change", () => fn(el.value));
+}
+
+/* ============================================================
+   Asset library
+   ============================================================ */
+function renderAssets() {
+  renderTabs("assets");
+  const kind = assetKindFilter;
+  const all = db.assets.filter(a => a.kind === kind);
+  const tags = [...new Set(all.flatMap(a => a.tags))].sort();
+  const q = assetSearch.trim().toLowerCase();
+  const list = all
+    .filter(a => !assetTagFilter || a.tags.includes(assetTagFilter))
+    .filter(a => !q || a.name.toLowerCase().includes(q) || a.sheet.toLowerCase().includes(q) || a.tags.some(t => t.includes(q)))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+  V.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div>
+        <h1>Asset library</h1>
+        <p class="sub">Characters and locations, reusable across every project</p>
+      </div>
+      <button class="btn-accent" data-act="new-asset">+ New ${kind}</button>
+    </div>
+    <div class="toolbar">
+      <div class="seg">
+        <button class="${kind === "character" ? "on" : ""}" data-act="ak" data-v="character">Characters ${db.assets.filter(a => a.kind === "character").length}</button>
+        <button class="${kind === "location" ? "on" : ""}" data-act="ak" data-v="location">Locations ${db.assets.filter(a => a.kind === "location").length}</button>
+      </div>
+      <input type="search" id="a-search" placeholder="Search ${kind}s…" value="${esc(assetSearch)}">
+    </div>
+    ${tags.length ? `<div class="chiprow scroll" style="margin-bottom:14px">
+      ${tags.map(t => `<button class="chip ${assetTagFilter === t ? "on" : ""}" data-act="atag" data-v="${esc(t)}">#${esc(t)}</button>`).join("")}
+    </div>` : ""}
+    ${list.length ? list.map(assetCard).join("") : `
+      <div class="empty">
+        <span class="mono">No ${kind}s${q || assetTagFilter ? " match" : " yet"}</span>
+        ${kind === "character"
+          ? "Character sheets live here once — then drop them into any project."
+          : "Location scripts live here once — then drop them into any project."}
+      </div>`}
+  `;
+  const s = document.getElementById("a-search");
+  s.addEventListener("input", () => { assetSearch = s.value; renderAssets(); const el = document.getElementById("a-search"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
+}
+function assetCard(a) {
+  const used = projectsUsing(a.id).length;
+  const excerpt = a.sheet.replace(/\s+/g, " ").slice(0, 110);
+  return `
+  <a class="card" href="#/asset/${a.id}">
+    <div class="toprow">
+      <h3>${esc(a.name) || "<span style='color:var(--faint)'>Unnamed</span>"}
+        ${a.refTag ? ` <span class="mono" style="font-size:11px;color:var(--accent);opacity:.85">@${esc(a.refTag)}</span>` : ""}
+      </h3>
+      ${used ? `<span class="chip">${used} project${used === 1 ? "" : "s"}</span>` : ""}
+    </div>
+    ${excerpt ? `<p class="line">${esc(excerpt)}${a.sheet.length > 110 ? "…" : ""}</p>` : ""}
+    <div class="meta">
+      ${a.tags.length ? `<span>${a.tags.map(t => "#" + esc(t)).join(" ")}</span>` : ""}
+      <span style="margin-left:auto">${relTime(a.updatedAt)}</span>
+    </div>
+  </a>`;
+}
+
+function renderAsset(id) {
+  const a = asset(id);
+  if (!a) { location.hash = "#/assets"; return; }
+  renderTabs("assets");
+  const used = projectsUsing(a.id);
+  const isChar = a.kind === "character";
+
+  V.innerHTML = `
+    <a class="back" href="#/assets">‹ Assets</a>
+    <div class="rowline" style="justify-content:space-between;margin-bottom:8px">
+      <span class="chip">${isChar ? "Character" : "Location"}</span>
+      <button class="btn btn-sm" data-act="copy-sheet">Copy ${isChar ? "sheet" : "script"}</button>
+    </div>
+    <label class="field"><span>Name</span>
+      <input type="text" id="a-name" value="${esc(a.name)}" placeholder="${isChar ? "Character name" : "Location name"}">
+    </label>
+    <div class="row2">
+      <label class="field"><span>Reference tag <span style="text-transform:none;letter-spacing:0">(used as @tag in prompts)</span></span>
+        <input type="text" id="a-reftag" value="${esc(a.refTag)}" placeholder="${isChar ? "roman_d" : "penthouse_loft"}">
+      </label>
+      <label class="field"><span>Tags <span style="text-transform:none;letter-spacing:0">(comma-separated)</span></span>
+        <input type="text" id="a-tags" value="${esc(a.tags.join(", "))}" placeholder="news, avatar, night…">
+      </label>
+    </div>
+    <label class="field"><span>${isChar ? "Character sheet" : "Location script"}</span>
+      <textarea id="a-sheet" class="sheet" placeholder="${isChar
+        ? "Full character description — appearance, wardrobe, voice, locked details…"
+        : "Full environment description — space, layers, light sources, palette, atmosphere…"}">${esc(a.sheet)}</textarea>
+    </label>
+    <label class="field"><span>Reference image URL <span style="text-transform:none;letter-spacing:0">(Higgsfield result link)</span></span>
+      <input type="url" id="a-img" value="${esc(a.refImageUrl)}" placeholder="https://…">
+    </label>
+    ${a.refImageUrl ? `<p class="hint">↗ <a href="${esc(a.refImageUrl)}" target="_blank" rel="noopener" style="color:var(--dim)">Open reference image</a></p>` : ""}
+
+    <h2>Used in</h2>
+    ${used.length
+      ? used.map(p => `<a class="assetchip" href="#/project/${p.id}">${esc(p.title) || "Untitled"} <span class="tagname">${esc(stageOf(p.stage).label)}</span></a>`).join(" ")
+      : `<p class="hint">Not attached to any project yet. Attach it from a project's Characters/Locations section.</p>`}
+
+    <div class="spacer"></div><div class="spacer"></div>
+    <div class="rowline" style="justify-content:space-between">
+      <span class="kv">created ${relTime(a.createdAt)} · updated ${relTime(a.updatedAt)}</span>
+      <button class="btn-danger btn-sm" data-act="del-asset">Delete ${a.kind}</button>
+    </div>
+  `;
+  bind("a-name", v => { a.name = v; touch(a); });
+  bind("a-reftag", v => { a.refTag = v.replace(/[^a-zA-Z0-9_]/g, "_"); touch(a); });
+  bind("a-tags", v => { a.tags = parseTags(v); touch(a); });
+  bind("a-sheet", v => { a.sheet = v; touch(a); });
+  bind("a-img", v => { a.refImageUrl = v; touch(a); });
+  V.dataset.assetId = id;
+}
+
+/* ============================================================
+   Data view — export / import / storage notes
+   ============================================================ */
+function renderData() {
+  renderTabs("data");
+  const size = (localStorage.getItem(DB_KEY) || "").length;
+  V.innerHTML = `
+    <h1>Data</h1>
+    <p class="sub">Everything lives in this browser's local storage — per device. Export regularly.</p>
+    <div class="card">
+      <div class="meta" style="margin:0">
+        <span>${db.projects.length} projects</span>
+        <span>${db.assets.filter(a => a.kind === "character").length} characters</span>
+        <span>${db.assets.filter(a => a.kind === "location").length} locations</span>
+        <span style="margin-left:auto">${(size / 1024).toFixed(1)} KB</span>
+      </div>
+    </div>
+    <div class="rowline" style="margin-top:14px">
+      <button class="btn-accent" data-act="export">Export backup (.json)</button>
+      <label class="btn" style="cursor:pointer">Import backup<input type="file" id="importFile" accept=".json,application/json" style="display:none"></label>
+    </div>
+    <p class="hint" style="margin-top:14px">
+      Import <b>replaces</b> everything with the backup file — export first if unsure.<br><br>
+      Moving between phone and desktop: export here, import there.
+      When this outgrows local storage, the same JSON shape graduates straight into Supabase tables for a real cross-device PWA.
+    </p>
+  `;
+  document.getElementById("importFile").addEventListener("change", async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const parsed = JSON.parse(await f.text());
+      if (!parsed || parsed.schema !== 1 || !Array.isArray(parsed.projects) || !Array.isArray(parsed.assets)) {
+        toast("Not a valid Pipeline Hub backup"); return;
+      }
+      if (!confirm(`Replace current data with backup?\n(${parsed.projects.length} projects, ${parsed.assets.length} assets)`)) return;
+      db = parsed; save(); toast("Backup imported"); renderData();
+    } catch (err) { toast("Could not read that file"); }
+  });
+}
+
+async function exportBackup() {
+  const stamp = new Date().toISOString().slice(0, 10);
+  const json = JSON.stringify(db, null, 2);
+  const name = `pipeline-hub-${stamp}.json`;
+  if (window.claude && window.claude.downloads) {
+    try { await window.claude.downloads.save({ filename: name, data: json }); toast("Backup saved"); return; }
+    catch (e) { if (e && e.code === "declined") return; }
+  }
+  await copyText(json);
+  toast("Download unavailable — backup JSON copied to clipboard instead");
+}
+
+/* ============================================================
+   Asset picker modal
+   ============================================================ */
+const modalRoot = document.getElementById("modalRoot");
+function closeModal() { modalRoot.innerHTML = ""; }
+function openAttachModal(projectId, kind) {
+  const p = proj(projectId);
+  const attachedKey = kind === "character" ? "characterIds" : "locationIds";
+  const draw = (q) => {
+    const list = db.assets
+      .filter(a => a.kind === kind && !p[attachedKey].includes(a.id))
+      .filter(a => !q || a.name.toLowerCase().includes(q) || a.tags.some(t => t.includes(q)))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return list.length ? list.map(a => `
+      <div class="pick" data-pick="${a.id}">
+        <div><div class="pn">${esc(a.name) || "Unnamed"}</div>
+          <div class="pt">${a.tags.map(t => "#" + esc(t)).join(" ")}</div></div>
+        <span class="chip">Attach</span>
+      </div>`).join("")
+      : `<p class="hint" style="padding:14px 4px">No unattached ${kind}s${q ? " match" : ""}. Create one below.</p>`;
+  };
+  modalRoot.innerHTML = `
+    <div class="overlay" data-act="close-overlay">
+      <div class="modal" role="dialog" aria-label="Attach ${kind}">
+        <div class="mhead">
+          <h3>Attach ${kind}</h3>
+          <button class="btn-ghost btn-sm" data-act="close-modal">✕</button>
+        </div>
+        <input type="search" id="pickSearch" placeholder="Search library…" style="margin-bottom:8px">
+        <div class="mbody" id="pickList">${draw("")}</div>
+        <div style="padding-top:12px">
+          <button class="btn btn-sm" data-act="create-and-attach" data-kind="${kind}">+ New ${kind} → attach</button>
+        </div>
+      </div>
+    </div>`;
+  const search = document.getElementById("pickSearch");
+  search.addEventListener("input", () => {
+    document.getElementById("pickList").innerHTML = draw(search.value.trim().toLowerCase());
+  });
+  modalRoot.querySelector(".modal").addEventListener("click", e => {
+    const pick = e.target.closest("[data-pick]");
+    if (pick) {
+      p[attachedKey].push(pick.dataset.pick); touch(p);
+      closeModal(); renderProject(projectId); toast("Attached");
+    }
+  });
+}
+
+/* ============================================================
+   Global actions (event delegation)
+   ============================================================ */
+document.addEventListener("click", e => {
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  const pid = V.dataset.projectId;
+  const aid = V.dataset.assetId;
+
+  switch (act) {
+    case "new-project": {
+      const p = newProject(); db.projects.push(p); save();
+      location.hash = "#/project/" + p.id; break;
+    }
+    case "pf": pipelineFilter = btn.dataset.v; renderPipeline(); break;
+    case "set-stage": {
+      const p = proj(pid); if (!p) break;
+      p.stage = btn.dataset.v; touch(p); renderProject(pid); break;
+    }
+    case "advance": {
+      const p = proj(pid); if (!p) break;
+      const i = stageIdx(p.stage);
+      if (i < STAGES.length - 1) { p.stage = STAGES[i + 1].key; touch(p); renderProject(pid); toast(stageOf(p.stage).label); }
+      break;
+    }
+    case "attach": openAttachModal(pid, btn.dataset.kind); break;
+    case "detach": {
+      e.preventDefault();
+      const p = proj(pid); if (!p) break;
+      const key = btn.dataset.kind === "character" ? "characterIds" : "locationIds";
+      p[key] = p[key].filter(x => x !== btn.dataset.id); touch(p); renderProject(pid); break;
+    }
+    case "create-and-attach": {
+      const kind = btn.dataset.kind;
+      const a = newAsset(kind); db.assets.push(a);
+      const p = proj(pid);
+      if (p) { p[kind === "character" ? "characterIds" : "locationIds"].push(a.id); touch(p); }
+      save(); closeModal(); location.hash = "#/asset/" + a.id; break;
+    }
+    case "del-project": {
+      const p = proj(pid); if (!p) break;
+      if (!confirm(`Delete "${p.title || "Untitled project"}"? Attached assets stay in the library.`)) break;
+      db.projects = db.projects.filter(x => x.id !== pid); save();
+      location.hash = "#/pipeline"; toast("Project deleted"); break;
+    }
+    case "ak": assetKindFilter = btn.dataset.v; assetTagFilter = null; renderAssets(); break;
+    case "atag": assetTagFilter = assetTagFilter === btn.dataset.v ? null : btn.dataset.v; renderAssets(); break;
+    case "new-asset": {
+      const a = newAsset(assetKindFilter); db.assets.push(a); save();
+      location.hash = "#/asset/" + a.id; break;
+    }
+    case "copy-sheet": {
+      const a = asset(aid); if (a) copyText(a.sheet || ""); break;
+    }
+    case "del-asset": {
+      const a = asset(aid); if (!a) break;
+      const used = projectsUsing(aid);
+      const warn = used.length ? `\nIt is attached to ${used.length} project(s) — it will be detached.` : "";
+      if (!confirm(`Delete "${a.name || "Unnamed"}"?${warn}`)) break;
+      db.projects.forEach(p => {
+        p.characterIds = p.characterIds.filter(x => x !== aid);
+        p.locationIds = p.locationIds.filter(x => x !== aid);
+      });
+      db.assets = db.assets.filter(x => x.id !== aid); save();
+      location.hash = "#/assets"; toast("Deleted"); break;
+    }
+    case "export": exportBackup(); break;
+    case "close-modal": closeModal(); break;
+    case "close-overlay": if (e.target === btn) closeModal(); break;
+  }
+});
+
+/* ============================================================
+   Boot
+   ============================================================ */
+load();
+route();
+</script>
